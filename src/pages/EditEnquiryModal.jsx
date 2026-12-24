@@ -1945,6 +1945,32 @@ import { FaEdit } from "react-icons/fa";
 const normalizePhone = (s = "") => s.replace(/[^\d]/g, "").replace(/^91/, "");
 const norm = (v = "") => String(v).toLowerCase().trim();
 
+// Pending points #2 — find a booked Deep Cleaning line's package in the city
+// package list. Bookings store subCategory as "Furnished Apartment" while the
+// list says "Furnished apartment", and many older bookings have no packageId,
+// so the old exact / name-only match either found nothing (package shown
+// blank) or picked the same-named package of another category (e.g.
+// Unfurnished "1 BHK Cleaning - Classic"). Order: packageId → category+name
+// (case-insensitive) → name only.
+const findDeepPkg = (list, s) => {
+  if (!Array.isArray(list) || !s) return null;
+  if (s.packageId) {
+    const byId = list.find((d) => String(d._id) === String(s.packageId));
+    if (byId) return byId;
+  }
+  const name = norm(s.serviceName || s.name);
+  if (!name) return null;
+  const sub = norm(s.subCategory);
+  return (
+    (sub &&
+      list.find(
+        (d) => norm(d.category) === sub && norm(d.name || d.serviceName) === name,
+      )) ||
+    list.find((d) => norm(d.name || d.serviceName) === name) ||
+    null
+  );
+};
+
 const ALLOWED_SERVICE_EDIT_STATUSES = [
   "pending",
   // "confirmed",
@@ -2162,9 +2188,7 @@ export default function EditEnquiryModal({
   const deepCleaningPackageIds = services
     .filter((s) => s.category?.toLowerCase() === "deep cleaning")
     .map((s) => {
-      const pkg = deepList.find(
-        (d) => d.name === s.serviceName || d.serviceName === s.serviceName,
-      );
+      const pkg = findDeepPkg(deepList, s);
       return pkg?._id;
     })
     .filter(Boolean);
@@ -2536,10 +2560,7 @@ export default function EditEnquiryModal({
         if ((s.category || "").toLowerCase() !== "deep cleaning") return s;
         if (!s.serviceName?.trim()) return s;
 
-        const pkg =
-          deepList.find(
-            (d) => (d.name || "").trim() === (s.serviceName || "").trim(),
-          ) || deepList.find((d) => String(d._id) === String(s.packageId));
+        const pkg = findDeepPkg(deepList, s);
 
         if (!pkg) {
           return {
@@ -2685,9 +2706,11 @@ export default function EditEnquiryModal({
     setPricingMode("catalog");
     invalidateSlot("user");
 
-    const selectedService = deepList.find(
-      (item) => item.name === selectedServiceName || item.serviceName === selectedServiceName,
-    );
+    // Same name exists under several subcategories — use the row's own one.
+    const selectedService = findDeepPkg(deepList, {
+      subCategory: services[idx]?.subCategory,
+      serviceName: selectedServiceName,
+    });
 
     if (!selectedService) return;
 
@@ -2868,9 +2891,7 @@ export default function EditEnquiryModal({
       const slotPayload = { slotDate, slotTime };
 
       const normalizedServices = services.map((s) => {
-        const deepPkg = deepList.find(
-          (d) => d._id === s.packageId || d.name === s.serviceName || d.serviceName === s.serviceName,
-        );
+        const deepPkg = findDeepPkg(deepList, s);
 
         return {
           category: s.category,
@@ -3402,6 +3423,14 @@ export default function EditEnquiryModal({
             const categoryOptions = [
               ...new Map(deepList.map((i) => [norm(i.category), i.category])).values(),
             ];
+            // Pending points #2 — show the saved subcategory/package even when
+            // its casing differs from the list ("Furnished Apartment").
+            const subCategoryValue =
+              categoryOptions.find((c) => norm(c) === norm(s.subCategory)) ||
+              s.subCategory;
+            const serviceNameValue =
+              filteredNames.find((i) => norm(i.value) === norm(s.serviceName))
+                ?.value || s.serviceName;
 
             return (
               <Row key={idx} className="g-2 mb-3 align-items-end">
@@ -3415,7 +3444,7 @@ export default function EditEnquiryModal({
                     <Form.Label className="mb-1">Subcategory</Form.Label>
                     <Form.Select
                       size="sm"
-                      value={s.subCategory}
+                      value={subCategoryValue}
                       disabled={!canEditServices}
                       onChange={(e) => onServiceChange(idx, "subCategory", e.target.value)}
                     >
@@ -3434,7 +3463,7 @@ export default function EditEnquiryModal({
                     <Form.Label className="mb-1">Service Name *</Form.Label>
                     <Form.Select
                       size="sm"
-                      value={s.serviceName}
+                      value={serviceNameValue}
                       disabled={!canEditServices}
                       onChange={(e) => handleServiceSelection(idx, e.target.value)}
                     >

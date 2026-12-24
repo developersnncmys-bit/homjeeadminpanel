@@ -2476,8 +2476,10 @@ const OngoingLeadDetails = () => {
                 </div>
               </div>
 
-              {/* ✅ Sticky Actions Bar (professional, does NOT hide behind sidebar) */}
-              {!isProjectCompleted && (
+              {/* ✅ Sticky Actions Bar (professional, does NOT hide behind sidebar)
+                  #4 — the bar also stays for a completed project when there is
+                  still something to refund; only the Refund button shows then. */}
+              {(!isProjectCompleted || refundable > 0) && (
                 <div
                   style={{
                     // position: "sticky",
@@ -2496,7 +2498,7 @@ const OngoingLeadDetails = () => {
                     // justifyContent: "flex-end",
                   }}
                 >
-                  {canChangeVendor && (
+                  {!isProjectCompleted && canChangeVendor && (
                     <select
                       className="form-select"
                       style={{ width: 220, borderRadius: 10, fontSize: "12px" }}
@@ -2521,7 +2523,7 @@ const OngoingLeadDetails = () => {
                     </select>
                   )}
 
-                  {canReschedule && (
+                  {!isProjectCompleted && canReschedule && (
                     <button
                       className="btn btn-sm btn-secondary"
                       style={{
@@ -2535,7 +2537,7 @@ const OngoingLeadDetails = () => {
                     </button>
                   )}
 
-                  {!isCancelled && (
+                  {!isProjectCompleted && !isCancelled && (
                     <button
                       className="btn btn-sm btn-secondary"
                       style={{

@@ -159,7 +159,9 @@ const VendorsDashboard = () => {
         statusLabel: vendor.statusLabel || "Live",
         statusColor: vendor.statusColor || "#28a745",
         isArchived: vendor.isArchived === true,
-        rating: 4.5,
+        // Pending points #7 — real rating (avg of last 50), filled in below;
+        // starts at 0.0 instead of the hard-coded 4.5.
+        rating: "0.0",
         phone: String(vendor.vendor.mobileNumber ?? ""),
         capacity: vendor.vendor.capacity,
         dob: vendor.vendor.dateOfBirth,
@@ -191,6 +193,23 @@ const VendorsDashboard = () => {
         },
         team: (vendor.team || []).map(normalizeMember),
       }));
+
+      // Pending points #7 — average of each vendor's last 50 ratings.
+      try {
+        const ids = fetchedVendors.map((v) => v.id).filter(Boolean);
+        if (ids.length) {
+          const { data: avg } = await axios.get(
+            `${BASE_URL}/ratings/average-ratings`,
+            { params: { ids: ids.join(",") } },
+          );
+          const map = avg?.data || {};
+          fetchedVendors.forEach((v) => {
+            v.rating = Number(map[v.id]?.averageRating || 0).toFixed(1);
+          });
+        }
+      } catch (e) {
+        console.error("Error fetching vendor ratings:", e);
+      }
 
       setVendors(fetchedVendors);
 

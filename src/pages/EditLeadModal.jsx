@@ -38,6 +38,13 @@ const EditLeadModal = ({ show, onClose, booking, enquiry, onUpdated, title }) =>
       serviceName: serviceName || "",
       price: price !== undefined && price !== null ? String(price) : "",
       bookingAmount: bookingAmount !== undefined && bookingAmount !== null ? String(bookingAmount) : "",
+      // Pending points #2 — keep the package link + job details, so the edit
+      // modal can show the booked package and saving doesn't wipe them.
+      packageId: rawItem.packageId || null,
+      quantity: rawItem.quantity ?? 1,
+      teamMembersRequired: rawItem.teamMembersRequired ?? 0,
+      duration: rawItem.duration ?? 0,
+      coinDeduction: rawItem.coinDeduction ?? 0,
     };
   });
 

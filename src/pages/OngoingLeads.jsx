@@ -328,6 +328,7 @@ const OngoingLeads = () => {
         >
           <option value="All">All</option>
           <option value="Confirmed">Confirmed</option>
+          <option value="Rescheduled">Rescheduled</option>
           <option value="Job Ongoing">Job Ongoing</option>
           <option value="Survey Ongoing">Survey Ongoing</option>
           <option value="Survey Completed">Survey Completed</option>

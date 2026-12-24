@@ -721,7 +721,8 @@ const VendorDetailsPage = () => {
         shadowBanned: vendorData.shadowBanned === true,
         archivedAt: vendorData.archivedAt || null,
         archiveReason: vendorData.archiveReason || "",
-        rating: 4.5,
+        // Pending points #7 — real rating (avg of last 50), filled in below.
+        rating: "0.0",
         phone: String(vendorData.vendor?.mobileNumber ?? ""),
         capacity: vendorData.vendor?.capacity || "",
         dob: vendorData.vendor?.dateOfBirth || "",
@@ -748,6 +749,15 @@ const VendorDetailsPage = () => {
         team: (vendorData.team || []).map(normalizeMember),
         wallet: vendorData?.wallet || [],
       };
+
+      try {
+        const { data: avg } = await axios.get(
+          `${BASE_URL}/ratings/overall-ratings/vendor/${id}`,
+        );
+        detailedVendor.rating = Number(avg?.data?.averageRating || 0).toFixed(1);
+      } catch (e) {
+        console.error("Error fetching vendor rating:", e);
+      }
 
       setSelectedVendor(detailedVendor);
       setCoinsBalance(Number(detailedVendor.coins || 0));

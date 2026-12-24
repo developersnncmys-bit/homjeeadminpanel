@@ -1222,7 +1222,10 @@ const PerformanceDashboard = () => {
             surveyRate: `${v.surveyRate}%`,
             hiringRate: `${v.hiringRate}%`,
             cancellationRate: `${v.cancellationRate}%`,
-            gsv: `₹${v.gsv}`,
+            // Pending points #6 — Avg GSV = hired GSV ÷ hirings (was the sum).
+            gsv: `₹${Number(v.avgGsv ?? 0).toLocaleString("en-IN", {
+              maximumFractionDigits: 2,
+            })}`,
             rating: `${v.avgRating} ★`,
             strikes: v.strikes,
           }))
